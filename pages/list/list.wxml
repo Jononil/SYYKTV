@@ -1,0 +1,159 @@
+<wxs src="../../utils/format.wxs" module="fmt" />
+
+<view class="list-container">
+  <view class="nav-header">
+    <image class="nav-menu" src="/image/播放列表.png" mode="aspectFit" bindtap="openMenu" />
+    <text class="nav-title">声域友</text>
+    <image class="nav-search" src="/image/搜索 .png" mode="aspectFit" bindtap="openSearch" />
+  </view>
+
+  <view class="room-info">
+    <text class="room-label">当前房间</text>
+    <view wx:if="{{currentRoomId > 0}}" class="room-active">
+      <text class="room-number">房间码：{{roomNumber}}</text>
+      <text class="room-users" wx:if="{{onlineUsers > 0}}">{{onlineUsers}}人在线</text>
+    </view>
+    <view wx:else class="room-join">
+      <view class="room-join-row">
+        <input
+          class="room-code-input"
+          placeholder="输入房间码"
+          placeholder-class="room-code-placeholder"
+          maxlength="10"
+          value="{{roomCodeInput}}"
+          bindinput="onRoomCodeInput"
+          bindconfirm="joinRoom"
+        />
+        <button class="room-join-btn" bindtap="joinRoom" disabled="{{joiningRoom}}">
+          {{joiningRoom ? '加入中...' : '加入'}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <view class="playing-card">
+    <view class="playing-cover-wrap" bindtap="goToDetail" data-type="playing" data-id="{{playingSong.id}}">
+      <image 
+        wx:if="{{playingSong.coverOk}}"
+        class="playing-cover" 
+        src="{{playingSong.cover}}" 
+        mode="aspectFill"
+        binderror="onPlayingCoverError"
+      />
+      <view class="playing-cover-fallback" wx:else>
+        <text class="cover-icon">🎵</text>
+      </view>
+    </view>
+    <view class="playing-info">
+      <text class="playing-name">{{playingSong.name}}</text>
+      <text class="playing-artist">{{playingSong.artist}}</text>
+      <view class="progress-bar">
+        <view class="progress-fill" style="width: {{totalTime > 0 ? (currentTime / totalTime) * 100 : 0}}%"></view>
+      </view>
+      <view class="progress-time">
+        <text class="time-current">{{fmt.formatTime(currentTime)}}</text>
+        <text class="time-total">{{fmt.formatTime(totalTime)}}</text>
+      </view>
+      <view class="controls">
+        <view class="control-btn" bindtap="prevSong">
+          <image class="control-icon" src="/image/上一首.png" mode="aspectFit" />
+        </view>
+        <view class="play-btn" bindtap="togglePlay">
+          <text class="play-icon">{{isPlaying ? '⏸' : '▶'}}</text>
+        </view>
+        <view class="control-btn" bindtap="nextSong">
+          <image class="control-icon" src="/image/下一首.png" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="order-list-section">
+    <view class="section-header">
+      <text class="section-title">已点列表</text>
+      <text class="section-count">共{{orderList.length}}首</text>
+    </view>
+    
+    <view class="empty" wx:if="{{orderList.length === 0}}">
+      <text>暂无已点歌曲，去首页点歌吧</text>
+    </view>
+    
+    <view class="order-list" wx:else catchtouchmove="onTouchMove" bindtouchend="onTouchEnd">
+      <view
+        class="order-item {{draggingIndex === index ? 'dragging' : ''}}"
+        wx:for="{{orderList}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        data-index="{{index}}"
+        bindtouchstart="onTouchStart"
+      >
+        <view class="order-rank">{{item.rank}}</view>
+        <view class="order-cover-wrap" bindtap="goToDetail" data-type="order" data-songId="{{item.songId}}">
+          <image 
+            wx:if="{{item.coverOk}}"
+            class="order-cover" 
+            src="{{item.cover}}" 
+            mode="aspectFill"
+            binderror="onCoverError"
+            data-id="{{item.id}}"
+          />
+          <view class="order-cover-fallback" wx:else>
+            <text class="cover-icon-sm">🎵</text>
+          </view>
+        </view>
+        <view class="order-info">
+          <text class="order-name">{{item.name}}</text>
+          <text class="order-user">点播者：{{item.user}}</text>
+        </view>
+        <view class="order-actions">
+          <view class="action-btn delete" bindtap="deleteItem" data-id="{{item.id}}">
+            <text class="action-icon">×</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 聊天区域 -->
+  <view class="chat-section">
+    <view class="chat-header" bindtap="toggleChat">
+      <text class="chat-title">实时聊天</text>
+      <text class="chat-toggle">{{showChat ? '收起' : '展开'}}</text>
+    </view>
+
+    <view class="chat-body" wx:if="{{showChat}}">
+      <scroll-view
+        class="chat-messages"
+        scroll-y
+        scroll-top="{{chatScrollTop}}"
+        scroll-with-animation
+      >
+        <view wx:if="{{chatMessages.length === 0}}" class="chat-empty">
+          <text>暂无消息，来说点什么吧</text>
+        </view>
+        <view
+          class="chat-msg"
+          wx:for="{{chatMessages}}"
+          wx:key="id"
+        >
+          <text class="msg-nickname">{{item.nickname}}</text>
+          <text class="msg-time">{{item.time}}</text>
+          <text class="msg-content">{{item.message}}</text>
+        </view>
+      </scroll-view>
+      <view class="chat-input-bar">
+        <input
+          class="chat-input"
+          placeholder="说点什么..."
+          placeholder-class="chat-placeholder"
+          maxlength="200"
+          value="{{chatInput}}"
+          bindinput="onChatInput"
+          bindconfirm="sendChat"
+        />
+        <button class="chat-send-btn" bindtap="sendChat">发送</button>
+      </view>
+    </view>
+  </view>
+
+</view>

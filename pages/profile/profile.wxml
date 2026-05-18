@@ -1,0 +1,81 @@
+<view class="profile-container">
+  <view class="nav-header">
+    <text class="nav-back" bindtap="goBack">←</text>
+    <text class="nav-title">我的收藏</text>
+    <image class="nav-search" src="/image/搜索 .png" mode="aspectFit" bindtap="openSearch" />
+  </view>
+
+  <view class="section-header">
+    <text class="section-title">我的收藏</text>
+    <text class="section-count">{{favoriteList.length}}首歌曲</text>
+  </view>
+
+  <view class="empty" wx:if="{{favoriteList.length === 0}}">
+    <text>暂无收藏歌曲</text>
+  </view>
+
+  <view class="favorite-list" wx:else>
+    <view class="favorite-item" wx:for="{{favoriteList}}" wx:key="id">
+      <view class="fav-cover-wrap">
+        <image 
+          wx:if="{{item.coverOk}}"
+          class="favorite-cover" 
+          src="{{item.cover}}" 
+          mode="aspectFill"
+          binderror="onCoverError"
+          data-id="{{item.id}}"
+        />
+        <view class="fav-cover-fallback" wx:else>
+          <text class="cover-icon">🎵</text>
+        </view>
+      </view>
+      <view class="favorite-info">
+        <text class="favorite-name">{{item.name}}</text>
+        <text class="favorite-artist">{{item.artist}}</text>
+      </view>
+      <view class="favorite-actions">
+        <view class="delete-btn" bindtap="removeFavorite" data-id="{{item.id}}">
+          <text class="delete-icon">🗑️</text>
+        </view>
+        <button class="order-btn {{item.ordered ? 'ordered' : ''}}" bindtap="orderSong" data-id="{{item.id}}">{{item.ordered ? '已点歌' : '点歌'}}</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加入/申请房间弹窗 -->
+  <view class="room-mask" wx:if="{{showRoomDialog}}" bindtap="closeRoomDialog">
+    <view class="room-modal" catchtap="stopPropagation">
+      <view class="room-modal-header">
+        <text class="room-modal-title">请先加入房间</text>
+        <text class="room-modal-close" bindtap="closeRoomDialog">x</text>
+      </view>
+      <view class="room-modal-body">
+        <view class="room-modal-section">
+          <text class="room-modal-label">输入房间码加入</text>
+          <view class="room-modal-row">
+            <input
+              class="room-modal-input"
+              placeholder="请输入6位房间码"
+              placeholder-class="room-modal-placeholder"
+              maxlength="10"
+              value="{{roomCodeInput}}"
+              bindinput="onRoomDialogInput"
+              bindconfirm="joinRoomFromDialog"
+            />
+            <button class="room-modal-join-btn" bindtap="joinRoomFromDialog" disabled="{{joiningRoom}}">
+              {{joiningRoom ? '加入中' : '加入'}}
+            </button>
+          </view>
+        </view>
+        <view class="room-modal-divider">
+          <text class="divider-text">或</text>
+        </view>
+        <button class="room-modal-request-btn" bindtap="requestRoomFromDialog">申请开房间</button>
+      </view>
+      <view class="room-modal-footer">
+        <button class="room-modal-cancel-btn" bindtap="closeRoomDialog">取消</button>
+      </view>
+    </view>
+  </view>
+
+</view>

@@ -1,0 +1,50 @@
+<view class="register-container">
+  <view class="nav-header">
+    <text class="nav-back" bindtap="goBack">← 返回</text>
+    <text class="nav-title">注册</text>
+    <view style="width: 80rpx"></view>
+  </view>
+
+  <view class="register-card">
+    <view class="type-tabs">
+      <view
+        class="type-tab {{registerType === 'username' ? 'active' : ''}}"
+        bindtap="onTypeChange"
+        data-type="username"
+      >用户名</view>
+      <view
+        class="type-tab {{registerType === 'phone' ? 'active' : ''}}"
+        bindtap="onTypeChange"
+        data-type="phone"
+      >手机号</view>
+      <view
+        class="type-tab {{registerType === 'email' ? 'active' : ''}}"
+        bindtap="onTypeChange"
+        data-type="email"
+      >邮箱</view>
+    </view>
+
+    <view class="input-group">
+      <view class="input-item" wx:if="{{registerType === 'username'}}">
+        <input class="input-field" placeholder="用户名" placeholder-class="placeholder" bindinput="onInput" data-field="username" value="{{username}}" />
+      </view>
+      <view class="input-item" wx:if="{{registerType === 'phone'}}">
+        <input class="input-field" type="number" placeholder="手机号" placeholder-class="placeholder" bindinput="onInput" data-field="phone" value="{{phone}}" />
+      </view>
+      <view class="input-item" wx:if="{{registerType === 'email'}}">
+        <input class="input-field" type="text" placeholder="邮箱" placeholder-class="placeholder" bindinput="onInput" data-field="email" value="{{email}}" />
+      </view>
+      <view class="input-item">
+        <input class="input-field" placeholder="昵称" placeholder-class="placeholder" bindinput="onInput" data-field="displayName" value="{{displayName}}" />
+      </view>
+      <view class="input-item">
+        <input class="input-field" type="password" placeholder="密码（至少6位）" placeholder-class="placeholder" bindinput="onInput" data-field="password" value="{{password}}" />
+      </view>
+      <view class="input-item">
+        <input class="input-field" type="password" placeholder="确认密码" placeholder-class="placeholder" bindinput="onInput" data-field="confirmPassword" value="{{confirmPassword}}" />
+      </view>
+    </view>
+
+    <button class="register-btn" bindtap="register">注册</button>
+  </view>
+</view>

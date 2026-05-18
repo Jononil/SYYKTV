@@ -1,0 +1,38 @@
+<view class="login-container">
+  <view class="login-card">
+    <view class="logo-wrap">
+      <view class="logo">💧</view>
+    </view>
+    <text class="app-name">声域友</text>
+    <text class="app-subtitle">HYDRO-SONIC CANVAS</text>
+    
+    <view class="input-group">
+      <view class="input-item">
+        <text class="input-icon">👤</text>
+        <input 
+          class="input-field" 
+          placeholder="用户名/手机号" 
+          placeholder-class="placeholder" 
+          bindinput="onUsernameInput"
+          value="{{username}}"
+        />
+      </view>
+      <view class="input-item">
+        <text class="input-icon">🔒</text>
+        <input 
+          class="input-field" 
+          type="password" 
+          placeholder="密码" 
+          placeholder-class="placeholder"
+          bindinput="onPasswordInput"
+          value="{{password}}"
+        />
+      </view>
+    </view>
+    
+    <button class="login-btn" bindtap="login">登录</button>
+    <text class="register-link" bindtap="goToRegister">没有账号？去注册</text>
+  </view>
+  
+  <text class="version">v2.4.0-HYDRO</text>
+</view>

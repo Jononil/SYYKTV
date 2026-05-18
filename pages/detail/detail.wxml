@@ -1,0 +1,70 @@
+<wxs src="../../utils/format.wxs" module="fmt" />
+
+<view class="detail-container">
+  <view class="nav-header">
+    <text class="nav-back" bindtap="goBack">←</text>
+    <text class="nav-title">歌曲详情</text>
+    <text class="nav-action" bindtap="toggleLike">{{isLiked ? '♥' : '♡'}}</text>
+  </view>
+
+  <view class="song-card">
+    <view class="cover-wrap">
+      <image 
+        wx:if="{{song.coverOk}}" 
+        class="song-cover" 
+        src="{{song.cover}}" 
+        mode="aspectFill"
+        binderror="onCoverError"
+      />
+      <view class="cover-fallback" wx:else>
+        <text class="cover-icon">🎵</text>
+      </view>
+    </view>
+    <view class="song-info">
+      <text class="song-name">{{song.name}}</text>
+      <text class="song-artist">{{song.artist}}</text>
+      <text class="song-album">{{song.album}}</text>
+    </view>
+  </view>
+
+  <view class="lyrics-section">
+    <text class="section-title">歌词</text>
+    <scroll-view class="lyrics-scroll" scroll-y scroll-top="{{lyricsScrollTop}}">
+      <view class="lyrics-container">
+        <view 
+          class="lyric-item {{currentLyricIndex === index ? 'active' : ''}}" 
+          wx:for="{{lyrics}}" 
+          wx:key="index"
+          id="lyric-{{index}}"
+        >
+          <text class="lyric-text">{{item.text}}</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="progress-section">
+    <view class="time-info">
+      <text class="current-time">{{fmt.formatTime(currentTime)}}</text>
+      <text class="total-time">{{fmt.formatTime(duration)}}</text>
+    </view>
+    <view class="progress-bar" bindtap="seekTo">
+      <view class="progress-track">
+        <view class="progress-fill" style="width: {{duration > 0 ? (currentTime / duration) * 100 : 0}}%"></view>
+        <view class="progress-thumb" style="left: {{duration > 0 ? (currentTime / duration) * 100 : 0}}%"></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="player-controls">
+    <view class="control-btn" bindtap="prevSong">
+      <image class="control-icon" src="/image/上一首.png" mode="aspectFit" />
+    </view>
+    <view class="play-btn" bindtap="togglePlay">
+      <text class="play-icon">{{isPlaying ? '⏸' : '▶'}}</text>
+    </view>
+    <view class="control-btn" bindtap="nextSong">
+      <image class="control-icon" src="/image/下一首.png" mode="aspectFit" />
+    </view>
+  </view>
+</view>

@@ -1,0 +1,106 @@
+<view class="music-container">
+  <view class="nav-header">
+    <image class="nav-menu" src="/image/播放列表.png" mode="aspectFit" bindtap="openMenu" />
+    <text class="nav-title">SONIC CANVAS</text>
+    <image class="nav-search" src="/image/搜索 .png" mode="aspectFit" bindtap="openSearch" />
+  </view>
+
+  <view class="section-header">
+    <text class="section-title">排行榜</text>
+    <text class="section-subtitle">热门榜单</text>
+  </view>
+
+  <view class="tabs">
+    <view 
+      class="tab-item {{activeTabIndex === index ? 'active' : ''}}" 
+      wx:for="{{tabs}}" 
+      wx:key="index"
+      bindtap="toggleTab"
+      data-index="{{index}}"
+    >
+      <text class="tab-text">{{item}}</text>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <view class="chart-list" wx:if="{{!loading && chartList.length > 0}}">
+    <view 
+      class="chart-item" 
+      wx:for="{{chartList}}" 
+      wx:key="id"
+    >
+      <view class="rank {{item.rank <= 3 ? 'top-rank' : ''}}">
+        <text class="rank-num">{{item.rank}}</text>
+      </view>
+      <view
+        class="cover-wrap"
+      >
+        <image 
+          class="cover" 
+          wx:if="{{item.coverOk}}"
+          src="{{item.cover}}" 
+          mode="aspectFill"
+          binderror="onCoverError"
+          data-id="{{item.id}}"
+        />
+        <view class="cover-fallback" wx:else>
+          <text class="cover-icon">🎵</text>
+        </view>
+      </view>
+      <view class="info">
+        <text class="name">{{item.name}}</text>
+        <text class="artist">{{item.artist}}</text>
+        <text class="play-count">{{item.playCount}}播放</text>
+      </view>
+      <button class="order-btn {{item.ordered ? 'ordered' : ''}}" bindtap="orderSong" data-id="{{item.id}}">{{item.ordered ? '已点歌' : '点歌'}}</button>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!loading && chartList.length === 0}}">
+    <text>暂无数据</text>
+  </view>
+
+  <view class="float-btn" bindtap="goToList">
+    <image class="float-icon" src="/image/搜索列表.png" mode="aspectFit" />
+  </view>
+
+  <!-- 加入/申请房间弹窗 -->
+  <view class="room-mask" wx:if="{{showRoomDialog}}" bindtap="closeRoomDialog">
+    <view class="room-modal" catchtap="stopPropagation">
+      <view class="room-modal-header">
+        <text class="room-modal-title">请先加入房间</text>
+        <text class="room-modal-close" bindtap="closeRoomDialog">x</text>
+      </view>
+      <view class="room-modal-body">
+        <view class="room-modal-section">
+          <text class="room-modal-label">输入房间码加入</text>
+          <view class="room-modal-row">
+            <input
+              class="room-modal-input"
+              placeholder="请输入6位房间码"
+              placeholder-class="room-modal-placeholder"
+              maxlength="10"
+              value="{{roomCodeInput}}"
+              bindinput="onRoomDialogInput"
+              bindconfirm="joinRoomFromDialog"
+            />
+            <button class="room-modal-join-btn" bindtap="joinRoomFromDialog" disabled="{{joiningRoom}}">
+              {{joiningRoom ? '加入中' : '加入'}}
+            </button>
+          </view>
+        </view>
+        <view class="room-modal-divider">
+          <text class="divider-text">或</text>
+        </view>
+        <button class="room-modal-request-btn" bindtap="requestRoomFromDialog">申请开房间</button>
+      </view>
+      <view class="room-modal-footer">
+        <button class="room-modal-cancel-btn" bindtap="closeRoomDialog">取消</button>
+      </view>
+    </view>
+  </view>
+
+</view>
