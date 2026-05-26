@@ -8,7 +8,8 @@ Page({
     email: '',
     password: '',
     confirmPassword: '',
-    displayName: ''
+    displayName: '',
+    statusBarHeight: getApp().globalData.statusBarHeight
   },
 
   onTypeChange(e) {

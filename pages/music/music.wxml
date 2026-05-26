@@ -1,24 +1,31 @@
 <view class="music-container">
-  <view class="nav-header">
-    <image class="nav-menu" src="/image/播放列表.png" mode="aspectFit" bindtap="openMenu" />
-    <text class="nav-title">SONIC CANVAS</text>
-    <image class="nav-search" src="/image/搜索 .png" mode="aspectFit" bindtap="openSearch" />
+  <!-- 漂浮光晕 -->
+  <view class="blob blob-1"></view>
+  <view class="blob blob-2"></view>
+  <view class="blob blob-3"></view>
+  <view class="blob blob-4"></view>
+  <view class="blob blob-5"></view>
+
+  <view class="nav-header" style="padding-top: {{statusBarHeight}}rpx">
+    <view class="nav-icon-btn" bindtap="openMenu">
+      <image src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFkMWQxZiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48bGluZSB4MT0iMyIgeTE9IjYiIHgyPSIyMSIgeTI9IjYiLz48bGluZSB4MT0iMyIgeTE9IjEyIiB4Mj0iMjEiIHkyPSIxMiIvPjxsaW5lIHgxPSIzIiB5MT0iMTgiIHgyPSIyMSIgeTI9IjE4Ii8+PC9zdmc+" mode="aspectFit"/>
+    </view>
+    <text class="nav-title">热门榜单</text>
+    <view class="nav-icon-btn" bindtap="openSearch">
+      <image src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzg2ODY4YiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48Y2lyY2xlIGN4PSIxMSIgY3k9IjExIiByPSI4Ii8+PGxpbmUgeDE9IjIxIiB5MT0iMjEiIHgyPSIxNi42NSIgeTI9IjE2LjY1Ii8+PC9zdmc+" mode="aspectFit"/>
+    </view>
   </view>
 
-  <view class="section-header">
-    <text class="section-title">排行榜</text>
-    <text class="section-subtitle">热门榜单</text>
-  </view>
-
-  <view class="tabs">
-    <view 
-      class="tab-item {{activeTabIndex === index ? 'active' : ''}}" 
-      wx:for="{{tabs}}" 
+  <!-- 日榜/周榜切换 -->
+  <view class="chart-tabs">
+    <view
+      class="chart-tab {{activeTabIndex === index ? 'active' : ''}}"
+      wx:for="{{tabs}}"
       wx:key="index"
       bindtap="toggleTab"
       data-index="{{index}}"
     >
-      <text class="tab-text">{{item}}</text>
+      <text class="chart-tab-text">{{item}}</text>
     </view>
   </view>
 
@@ -27,35 +34,31 @@
   </view>
 
   <view class="chart-list" wx:if="{{!loading && chartList.length > 0}}">
-    <view 
-      class="chart-item" 
-      wx:for="{{chartList}}" 
+    <view
+      class="chart-item {{item.rank <= 3 ? 'top-3' : ''}}"
+      wx:for="{{chartList}}"
       wx:key="id"
     >
-      <view class="rank {{item.rank <= 3 ? 'top-rank' : ''}}">
-        <text class="rank-num">{{item.rank}}</text>
-      </view>
-      <view
-        class="cover-wrap"
-      >
-        <image 
-          class="cover" 
-          wx:if="{{item.coverOk}}"
-          src="{{item.cover}}" 
-          mode="aspectFill"
-          binderror="onCoverError"
-          data-id="{{item.id}}"
-        />
-        <view class="cover-fallback" wx:else>
-          <text class="cover-icon">🎵</text>
+      <text class="chart-rank {{item.rank === 1 ? 'gold' : item.rank === 2 ? 'silver' : item.rank === 3 ? 'bronze' : ''}}">{{item.rank}}</text>
+      <view class="chart-cover-wrap">
+        <view class="chart-cover" style="background: linear-gradient(135deg, {{item.coverColor}}22, {{item.coverColor}}11);">
+          <image wx:if="{{item.coverOk}}" class="chart-cover-img" src="{{item.cover}}" mode="aspectFill" binderror="onCoverError" data-id="{{item.id}}"/>
+          <text wx:else class="chart-initial">{{item.name.charAt(0)}}</text>
         </view>
       </view>
-      <view class="info">
-        <text class="name">{{item.name}}</text>
-        <text class="artist">{{item.artist}}</text>
-        <text class="play-count">{{item.playCount}}播放</text>
+      <view class="chart-info">
+        <text class="chart-song">{{item.name}}</text>
+        <text class="chart-artist">{{item.artist}}</text>
+        <text class="chart-plays">{{item.playCount}}播放</text>
       </view>
-      <button class="order-btn {{item.ordered ? 'ordered' : ''}}" bindtap="orderSong" data-id="{{item.id}}">{{item.ordered ? '已点歌' : '点歌'}}</button>
+      <view class="chart-actions">
+        <view class="order-btn {{item.ordered ? 'ordered' : ''}}" bindtap="orderSong" data-id="{{item.id}}">
+          <text>{{item.ordered ? '已点' : '点歌'}}</text>
+        </view>
+        <view class="fav-btn" bindtap="toggleLike" data-id="{{item.id}}">
+          <image src="{{item.liked ? 'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9IiNlYzQ4OTkiIHN0cm9rZT0iI2VjNDg5OSIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMjAuODQgNC42MWE1LjUgNS41IDAgMCAwLTcuNzggMEwxMiA1LjY3bC0xLjA2LTEuMDZhNS41IDUuNSAwIDAgMC03Ljc4IDcuNzhsMS4wNiAxLjA2TDEyIDIxLjIzbDcuNzgtNy43OCAxLjA2LTEuMDZhNS41IDUuNSAwIDAgMCAwLTcuNzh6Ii8+PC9zdmc+' : 'data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzg2ODY4YiIgc3Ryb2tlLXdpZHRoPSIxLjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMjAuODQgNC42MWE1LjUgNS41IDAgMCAwLTcuNzggMEwxMiA1LjY3bC0xLjA2LTEuMDZhNS41IDUuNSAwIDAgMC03Ljc4IDcuNzhsMS4wNiAxLjA2TDEyIDIxLjIzbDcuNzgtNy43OCAxLjA2LTEuMDZhNS41IDUuNSAwIDAgMCAwLTcuNzh6Ii8+PC9zdmc+'}}" mode="aspectFit"/>
+        </view>
+      </view>
     </view>
   </view>
 
@@ -63,38 +66,24 @@
     <text>暂无数据</text>
   </view>
 
-  <view class="float-btn" bindtap="goToList">
-    <image class="float-icon" src="/image/搜索列表.png" mode="aspectFit" />
-  </view>
-
   <!-- 加入/申请房间弹窗 -->
   <view class="room-mask" wx:if="{{showRoomDialog}}" bindtap="closeRoomDialog">
-    <view class="room-modal" catchtap="stopPropagation">
+    <view class="room-modal glass" catchtap="stopPropagation">
       <view class="room-modal-header">
         <text class="room-modal-title">请先加入房间</text>
-        <text class="room-modal-close" bindtap="closeRoomDialog">x</text>
+        <text class="room-modal-close" bindtap="closeRoomDialog">✕</text>
       </view>
       <view class="room-modal-body">
         <view class="room-modal-section">
           <text class="room-modal-label">输入房间码加入</text>
           <view class="room-modal-row">
-            <input
-              class="room-modal-input"
-              placeholder="请输入6位房间码"
-              placeholder-class="room-modal-placeholder"
-              maxlength="10"
-              value="{{roomCodeInput}}"
-              bindinput="onRoomDialogInput"
-              bindconfirm="joinRoomFromDialog"
-            />
+            <input class="room-modal-input" placeholder="请输入6位房间码" placeholder-class="room-modal-placeholder" maxlength="6" value="{{roomCodeInput}}" bindinput="onRoomDialogInput" bindconfirm="joinRoomFromDialog"/>
             <button class="room-modal-join-btn" bindtap="joinRoomFromDialog" disabled="{{joiningRoom}}">
               {{joiningRoom ? '加入中' : '加入'}}
             </button>
           </view>
         </view>
-        <view class="room-modal-divider">
-          <text class="divider-text">或</text>
-        </view>
+        <view class="room-modal-divider"><text class="divider-text">或</text></view>
         <button class="room-modal-request-btn" bindtap="requestRoomFromDialog">申请开房间</button>
       </view>
       <view class="room-modal-footer">
@@ -102,5 +91,4 @@
       </view>
     </view>
   </view>
-
 </view>

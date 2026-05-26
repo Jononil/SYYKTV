@@ -1,10 +1,5 @@
 const api = require('../../utils/api')
-
-const COLORS = ['#1e6fb5', '#e8854a', '#6b5b95', '#88b04b', '#d64161', '#2c3e50', '#f39c12']
-
-function getColorById(id) {
-  return COLORS[(id || 0) % COLORS.length]
-}
+const h = require('../../utils/helpers')
 
 Page({
   data: {
@@ -13,7 +8,8 @@ Page({
     showRoomDialog: false,
     roomCodeInput: '',
     pendingOrderSongId: 0,
-    joiningRoom: false
+    joiningRoom: false,
+    statusBarHeight: getApp().globalData.statusBarHeight
   },
 
   onShow() {
@@ -36,7 +32,7 @@ Page({
           artist: item.artist || item.songArtist || '未知歌手',
           cover: c,
           coverOk: !!c,
-          coverColor: getColorById(sid),
+          coverColor: h.getColorById(sid),
           ordered: orderedIds.includes(sid)
         }
       })
@@ -126,35 +122,15 @@ Page({
   },
 
   notifyQueueUpdate() {
-    try {
-      const pages = getCurrentPages()
-      const listPage = pages.find(page => page.route === 'pages/list/list')
-      if (listPage && typeof listPage.loadQueue === 'function') {
-        listPage.loadQueue()
-      }
-    } catch (e) {
-      console.log('notifyQueueUpdate error:', e)
-    }
+    h.notifyQueueUpdate()
   },
 
   updateOrderedStorage(songId, add) {
-    let ids = wx.getStorageSync('orderedSongIds') || []
-    if (add) {
-      if (!ids.includes(songId)) ids.push(songId)
-    } else {
-      ids = ids.filter(id => id !== songId)
-    }
-    wx.setStorageSync('orderedSongIds', ids)
+    h.updateOrderedStorage(songId, add)
   },
 
   updateFavoriteStorage(songId, add) {
-    let ids = wx.getStorageSync('favoriteSongIds') || []
-    if (add) {
-      if (!ids.includes(songId)) ids.push(songId)
-    } else {
-      ids = ids.filter(id => id !== songId)
-    }
-    wx.setStorageSync('favoriteSongIds', ids)
+    h.updateFavoriteStorage(songId, add)
   },
 
   goToDetail(e) {

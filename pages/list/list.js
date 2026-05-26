@@ -1,13 +1,10 @@
 const api = require('../../utils/api')
-
-const COLORS = ['#1e6fb5', '#e8854a', '#6b5b95', '#88b04b', '#d64161', '#2c3e50', '#f39c12']
-
-function getColorById(id) {
-  return COLORS[(id || 0) % COLORS.length]
-}
+const ws = require('../../utils/ws')
+const h = require('../../utils/helpers')
 
 Page({
   data: {
+    loading: false,
     isPlaying: false,
     currentTime: 0,
     totalTime: 0,
@@ -17,7 +14,7 @@ Page({
       artist: '',
       cover: '',
       coverOk: false,
-      coverColor: COLORS[0]
+      coverColor: h.COLORS[0]
     },
     orderList: [],
     roomNumber: '...',
@@ -35,13 +32,15 @@ Page({
     chatInput: '',
     chatScrollTop: 9999,
     showChat: true,
-    _serverQueueId: -1
+    _serverQueueId: -1,
+    statusBarHeight: getApp().globalData.statusBarHeight
   },
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ current: 2 })
     }
+    this._setupWebSocket()
     this.loadRoomInfo()
     const needsRefresh = wx.getStorageSync('queueNeedsRefresh')
     if (needsRefresh) {
@@ -53,32 +52,40 @@ Page({
 
   onHide() {
     this.stopPolling()
+    ws.disconnect()
   },
 
   onLoad() {
     this.audioContext = getApp().audioContext
+    this._isActive = true
     this.bindAudioEvents()
   },
 
   onUnload() {
+    this._isActive = false
     this.unbindAudioEvents()
     this.stopPolling()
+    ws.disconnect()
   },
 
   bindAudioEvents() {
     const ac = this.audioContext
+    const self = this
     this._onTimeUpdate = () => {
+      if (!self._isActive) return
       const currentTime = Math.floor(ac.currentTime)
       const totalTime = Math.floor(ac.duration) || 0
-      this.setData({ currentTime, totalTime })
+      self.setData({ currentTime, totalTime })
     }
-    this._onPlay = () => { this.setData({ isPlaying: true }) }
-    this._onPause = () => { this.setData({ isPlaying: false }) }
+    this._onPlay = () => { if (self._isActive) self.setData({ isPlaying: true }) }
+    this._onPause = () => { if (self._isActive) self.setData({ isPlaying: false }) }
     this._onEnded = () => {
+      if (!self._isActive) return
       api.request({ url: '/room/skip', method: 'POST' }).catch(() => {})
     }
     this._onError = () => {
-      this.setData({ isPlaying: false })
+      if (!self._isActive) return
+      self.setData({ isPlaying: false })
       wx.showToast({ title: '音频加载失败，跳到下一首', icon: 'none' })
       api.request({ url: '/room/skip', method: 'POST' }).catch(() => {})
     }
@@ -101,7 +108,7 @@ Page({
   },
 
   loadRoomInfo() {
-    api.request({ url: '/room/current' }).then(res => {
+    return api.request({ url: '/room/current' }).then(res => {
       const roomId = res.roomId || 0
       this.setData({
         roomNumber: res.roomCode || 'N/A',
@@ -112,6 +119,9 @@ Page({
       if (roomId) {
         api.clearRoomCache()
         api.getCurrentRoomId()
+        if (!ws.isConnected()) {
+          ws.connect(roomId)
+        }
       }
       // Sync playback from server
       this._syncPlayback(res.nowPlaying, res.isPaused)
@@ -127,7 +137,7 @@ Page({
         ac.stop()
         this.setData({
           isPlaying: false, currentTime: 0, totalTime: 0,
-          playingSong: { id: 0, name: '等待点歌...', artist: '', cover: '', coverOk: false, coverColor: COLORS[0] }
+          playingSong: { id: 0, name: '等待点歌...', artist: '', cover: '', coverOk: false, coverColor: h.COLORS[0] }
         })
       }
       return
@@ -155,7 +165,7 @@ Page({
         artist: nowPlaying.artist || '未知歌手',
         cover: cover,
         coverOk: !!cover,
-        coverColor: getColorById(nowPlaying.songId),
+        coverColor: h.getColorById(nowPlaying.songId),
         user: ''
       }
     })
@@ -195,7 +205,46 @@ Page({
     })
   },
 
+  leaveRoom() {
+    const roomId = this.data.currentRoomId
+    if (!roomId) return
+    wx.showModal({
+      title: '退出房间',
+      content: '退出后将清除你点播的歌曲，确定退出？',
+      confirmText: '退出',
+      confirmColor: '#e8854a',
+      success: (res) => {
+        if (!res.confirm) return
+        api.request({
+          url: '/rooms/' + roomId + '/leave',
+          method: 'POST'
+        }).then(() => {
+          api.clearRoomCache()
+          this.audioContext.stop()
+          ws.disconnect()
+          this.setData({
+            currentRoomId: 0,
+            roomNumber: '...',
+            onlineUsers: 0,
+            songsQueued: 0,
+            orderList: [],
+            chatMessages: [],
+            isPlaying: false,
+            currentTime: 0,
+            totalTime: 0,
+            playingSong: { id: 0, name: '等待点歌...', artist: '', cover: '', coverOk: false, coverColor: h.COLORS[0] }
+          })
+          wx.setStorageSync('orderedSongIds', [])
+          wx.showToast({ title: '已退出房间', icon: 'success' })
+        }).catch(err => {
+          wx.showToast({ title: err.message || '退出失败', icon: 'none' })
+        })
+      }
+    })
+  },
+
   loadQueue() {
+    this.setData({ loading: true })
     api.request({ url: '/room/queue' }).then(res => {
       const queue = res || []
       if (queue.length > 0) {
@@ -210,7 +259,7 @@ Page({
             artist: item.artist || item.songArtist || '未知歌手',
             cover: c,
             coverOk: !!c,
-            coverColor: getColorById(sid),
+            coverColor: h.getColorById(sid),
             user: item.orderedBy || item.requestedBy || item.userName || '匿名'
           }
         })
@@ -220,7 +269,10 @@ Page({
         this.setData({ orderList: [] })
         wx.setStorageSync('orderedSongIds', [])
       }
-    }).catch(() => {})
+      this.setData({ loading: false })
+    }).catch(() => {
+      this.setData({ loading: false })
+    })
   },
 
   togglePlay() {
@@ -230,6 +282,18 @@ Page({
       method: 'POST',
       data: { isPaused: willPause }
     }).catch(() => {})
+  },
+
+  onProgressTap(e) {
+    if (!this.data.totalTime) return
+    const query = wx.createSelectorQuery()
+    query.select('.progress-track').boundingClientRect(rect => {
+      if (!rect) return
+      const ratio = Math.max(0, Math.min(1, (e.detail.x - rect.left) / rect.width))
+      const seekTo = Math.floor(ratio * this.data.totalTime)
+      this.audioContext.seek(seekTo)
+      this.setData({ currentTime: seekTo })
+    }).exec()
   },
 
   prevSong() {
@@ -389,13 +453,40 @@ Page({
   },
 
   // 聊天相关
-  startPolling() {
-    this.loadChatMessages()
-    this.pollTimer = setInterval(() => {
-      this.loadRoomInfo()
+  _setupWebSocket() {
+    ws.off('PlaybackChanged')
+    ws.off('QueueUpdated')
+
+    ws.on('PlaybackChanged', (data) => {
+      this._syncPlayback(data.nowPlaying, data.isPaused)
+    })
+
+    ws.on('QueueUpdated', () => {
       this.loadQueue()
+    })
+  },
+
+  startPolling() {
+    // Wait for room info to load before first chat fetch
+    this.loadRoomInfo().then(() => {
       this.loadChatMessages()
-    }, 2000)
+    }).catch(() => {})
+    this._createPollTimer(ws.isConnected() ? 10000 : 2000)
+  },
+
+  _createPollTimer(interval) {
+    if (this.pollTimer) clearInterval(this.pollTimer)
+    this._wsConnected = ws.isConnected()
+    this.pollTimer = setInterval(() => {
+      this.loadRoomInfo().then(() => {
+        this.loadChatMessages()
+      }).catch(() => {})
+      this.loadQueue()
+      const nowConnected = ws.isConnected()
+      if (nowConnected !== this._wsConnected) {
+        this._createPollTimer(nowConnected ? 10000 : 2000)
+      }
+    }, interval)
   },
 
   stopPolling() {

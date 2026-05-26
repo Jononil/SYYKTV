@@ -7,9 +7,7 @@
     data-path="{{item.path}}"
     data-index="{{index}}"
   >
-    <view class="tab-icon">
-      <image class="icon-img" src="{{item.icon}}" mode="aspectFit" />
-    </view>
+    <view class="tab-icon tab-icon-{{item.icon}}"></view>
     <text class="tab-text">{{item.text}}</text>
   </view>
 </view>

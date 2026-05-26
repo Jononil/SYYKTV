@@ -3,7 +3,8 @@ const api = require('../../utils/api')
 Page({
   data: {
     username: '',
-    password: ''
+    password: '',
+    statusBarHeight: getApp().globalData.statusBarHeight
   },
 
   onUsernameInput(e) {

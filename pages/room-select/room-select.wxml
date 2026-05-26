@@ -1,5 +1,10 @@
 <view class="room-select-container">
-  <view class="room-select-card">
+  <view class="blob blob-1"></view>
+  <view class="blob blob-2"></view>
+  <view class="blob blob-3"></view>
+  <view class="blob blob-4"></view>
+  <view class="blob blob-5"></view>
+  <view class="room-select-card glass">
     <view class="logo-wrap">
       <view class="logo">🎤</view>
     </view>
@@ -38,6 +43,8 @@
       </view>
     </view>
 
-    <text class="skip-link" bindtap="skip">稍后再选，先去逛逛</text>
+    <view class="skip-link" bindtap="skip">
+      <text>稍后再选，先去逛逛</text>
+    </view>
   </view>
 </view>

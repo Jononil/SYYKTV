@@ -12,13 +12,13 @@
   "window": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "声域友",
-    "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#f8f9fa"
+    "navigationBarBackgroundColor": "#F5F7FA",
+    "backgroundColor": "#71fcfe"
   },
   "tabBar": {
     "custom": true,
     "color": "#999999",
-    "selectedColor": "#1e6fb5",
+    "selectedColor": "#0EA5E9",
     "borderStyle": "white",
     "list": [
       {

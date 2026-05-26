@@ -1,14 +1,10 @@
 const api = require('../../utils/api')
-
-const COLORS = ['#1e6fb5', '#e8854a', '#6b5b95', '#88b04b', '#d64161', '#2c3e50', '#f39c12']
-
-function getColorById(id) {
-  return COLORS[(id || 0) % COLORS.length]
-}
+const h = require('../../utils/helpers')
 
 Page({
   data: {
     searchText: '',
+    searchFocused: false,
     activeTagIndex: 0,
     tags: ['推荐', '流行', '摇滚', '民谣', '电子', 'R&B', '嘻哈', '古典'],
     songList: [],
@@ -21,7 +17,8 @@ Page({
     showRoomDialog: false,
     roomCodeInput: '',
     pendingOrderSongId: 0,
-    joiningRoom: false
+    joiningRoom: false,
+    statusBarHeight: getApp().globalData.statusBarHeight
   },
 
   onLoad() {
@@ -72,7 +69,7 @@ Page({
         album: item.genre || '',
         cover: api.toMediaUrl(item.coverUrl || ''),
         coverOk: !!item.coverUrl,
-        coverColor: getColorById(item.id),
+        coverColor: h.getColorById(item.id),
         liked: favoriteIds.includes(item.id),
         duration: item.duration || 240
       }))
@@ -85,6 +82,14 @@ Page({
 
   onSearchInput(e) {
     this.setData({ searchText: e.detail.value })
+  },
+
+  onSearchFocus() {
+    this.setData({ searchFocused: true })
+  },
+
+  onSearchBlur() {
+    this.setData({ searchFocused: false })
   },
 
   onSearch() {
@@ -106,7 +111,7 @@ Page({
         album: item.genre || '',
         cover: api.toMediaUrl(item.coverUrl || ''),
         coverOk: !!item.coverUrl,
-        coverColor: getColorById(item.id),
+        coverColor: h.getColorById(item.id),
         liked: favoriteIds.includes(item.id),
         duration: item.duration || 240
       }))
@@ -138,8 +143,10 @@ Page({
           return item
         })
         this.setData({ songList })
-        this.updateFavoriteStorage(id, false)
+        h.updateFavoriteStorage(id, false)
         wx.showToast({ title: '已取消收藏', icon: 'success' })
+      }).catch(() => {
+        wx.showToast({ title: '操作失败', icon: 'none' })
       })
     } else {
       api.request({ url: '/favorites/' + id, method: 'POST' }).then(() => {
@@ -148,8 +155,10 @@ Page({
           return item
         })
         this.setData({ songList })
-        this.updateFavoriteStorage(id, true)
+        h.updateFavoriteStorage(id, true)
         wx.showToast({ title: '已添加收藏', icon: 'success' })
+      }).catch(() => {
+        wx.showToast({ title: '操作失败', icon: 'none' })
       })
     }
   },
@@ -221,35 +230,15 @@ Page({
   },
 
   notifyQueueUpdate() {
-    try {
-      const pages = getCurrentPages()
-      const listPage = pages.find(page => page.route === 'pages/list/list')
-      if (listPage && typeof listPage.loadQueue === 'function') {
-        listPage.loadQueue()
-      }
-    } catch (e) {
-      console.log('notifyQueueUpdate error:', e)
-    }
+    h.notifyQueueUpdate()
   },
 
   updateOrderedStorage(songId, add) {
-    let ids = wx.getStorageSync('orderedSongIds') || []
-    if (add) {
-      if (!ids.includes(songId)) ids.push(songId)
-    } else {
-      ids = ids.filter(id => id !== songId)
-    }
-    wx.setStorageSync('orderedSongIds', ids)
+    h.updateOrderedStorage(songId, add)
   },
 
   updateFavoriteStorage(songId, add) {
-    let ids = wx.getStorageSync('favoriteSongIds') || []
-    if (add) {
-      if (!ids.includes(songId)) ids.push(songId)
-    } else {
-      ids = ids.filter(id => id !== songId)
-    }
-    wx.setStorageSync('favoriteSongIds', ids)
+    h.updateFavoriteStorage(songId, add)
   },
 
   onCoverError(e) {
@@ -281,6 +270,10 @@ Page({
 
   openSearch() {
     wx.showToast({ title: '打开搜索', icon: 'none' })
+  },
+
+  openNotify() {
+    wx.showToast({ title: '暂无新通知', icon: 'none' })
   },
 
   // 反馈相关

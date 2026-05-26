@@ -1,10 +1,5 @@
 const api = require('../../utils/api')
-
-const COLORS = ['#1e6fb5', '#e8854a', '#6b5b95', '#88b04b', '#d64161', '#2c3e50', '#f39c12']
-
-function getColorById(id) {
-  return COLORS[(id || 0) % COLORS.length]
-}
+const h = require('../../utils/helpers')
 
 Page({
   data: {
@@ -15,7 +10,8 @@ Page({
     showRoomDialog: false,
     roomCodeInput: '',
     pendingOrderSongId: 0,
-    joiningRoom: false
+    joiningRoom: false,
+    statusBarHeight: getApp().globalData.statusBarHeight
   },
 
   onLoad() {
@@ -32,15 +28,19 @@ Page({
   syncOrderedState() {
     if (this.data.chartList.length === 0) return
     const orderedIds = wx.getStorageSync('orderedSongIds') || []
+    const favoriteIds = wx.getStorageSync('favoriteSongIds') || []
     const chartList = this.data.chartList.map(item => ({
       ...item,
-      ordered: orderedIds.includes(item.id)
+      ordered: orderedIds.includes(item.id),
+      liked: favoriteIds.includes(item.id)
     }))
     this.setData({ chartList })
   },
 
   fetchDailyChart() {
     this.setData({ loading: true })
+    const favoriteIds = wx.getStorageSync('favoriteSongIds') || []
+    const orderedIds = wx.getStorageSync('orderedSongIds') || []
     api.request({ url: '/charts/daily' }).then(res => {
       const chartList = (res || []).map((item, index) => ({
         id: item.id,
@@ -50,9 +50,11 @@ Page({
         album: item.genre || '',
         cover: api.toMediaUrl(item.coverUrl || ''),
         coverOk: !!item.coverUrl,
-        coverColor: getColorById(item.id),
+        coverColor: h.getColorById(item.id),
         duration: item.duration || 240,
-        playCount: this.formatPlayCount(item.playCount || 0)
+        playCount: this.formatPlayCount(item.playCount || 0),
+        liked: favoriteIds.includes(item.id),
+        ordered: orderedIds.includes(item.id)
       }))
       this.setData({ chartList, loading: false })
     }).catch(() => {
@@ -63,6 +65,8 @@ Page({
 
   fetchWeeklyChart() {
     this.setData({ loading: true })
+    const favoriteIds = wx.getStorageSync('favoriteSongIds') || []
+    const orderedIds = wx.getStorageSync('orderedSongIds') || []
     api.request({ url: '/charts/weekly' }).then(res => {
       const chartList = (res || []).map((item, index) => ({
         id: item.id,
@@ -72,9 +76,11 @@ Page({
         album: item.genre || '',
         cover: api.toMediaUrl(item.coverUrl || ''),
         coverOk: !!item.coverUrl,
-        coverColor: getColorById(item.id),
+        coverColor: h.getColorById(item.id),
         duration: item.duration || 240,
-        playCount: this.formatPlayCount(item.playCount || 0)
+        playCount: this.formatPlayCount(item.playCount || 0),
+        liked: favoriteIds.includes(item.id),
+        ordered: orderedIds.includes(item.id)
       }))
       this.setData({ chartList, loading: false })
     }).catch(() => {
@@ -94,6 +100,7 @@ Page({
 
   toggleTab(e) {
     const index = e.currentTarget.dataset.index
+    if (index === this.data.activeTabIndex) return
     this.setData({ activeTabIndex: index })
     if (index === 0) {
       this.fetchDailyChart()
@@ -176,26 +183,47 @@ Page({
     }
   },
 
-  notifyQueueUpdate() {
-    try {
-      const pages = getCurrentPages()
-      const listPage = pages.find(page => page.route === 'pages/list/list')
-      if (listPage && typeof listPage.loadQueue === 'function') {
-        listPage.loadQueue()
-      }
-    } catch (e) {
-      console.log('notifyQueueUpdate error:', e)
+  toggleLike(e) {
+    const id = e.currentTarget.dataset.id
+    const song = this.data.chartList.find(item => item.id === id)
+    if (!song) return
+    if (song.liked) {
+      api.request({ url: '/favorites/' + id, method: 'DELETE' }).then(() => {
+        const chartList = this.data.chartList.map(item => {
+          if (item.id === id) return { ...item, liked: false }
+          return item
+        })
+        this.setData({ chartList })
+        h.updateFavoriteStorage(id, false)
+        wx.showToast({ title: '已取消收藏', icon: 'success' })
+      }).catch(() => {
+        wx.showToast({ title: '操作失败', icon: 'none' })
+      })
+    } else {
+      api.request({ url: '/favorites/' + id, method: 'POST' }).then(() => {
+        const chartList = this.data.chartList.map(item => {
+          if (item.id === id) return { ...item, liked: true }
+          return item
+        })
+        this.setData({ chartList })
+        h.updateFavoriteStorage(id, true)
+        wx.showToast({ title: '已添加收藏', icon: 'success' })
+      }).catch(() => {
+        wx.showToast({ title: '操作失败', icon: 'none' })
+      })
     }
   },
 
+  updateFavoriteStorage(songId, add) {
+    h.updateFavoriteStorage(songId, add)
+  },
+
+  notifyQueueUpdate() {
+    h.notifyQueueUpdate()
+  },
+
   updateOrderedStorage(songId, add) {
-    let ids = wx.getStorageSync('orderedSongIds') || []
-    if (add) {
-      if (!ids.includes(songId)) ids.push(songId)
-    } else {
-      ids = ids.filter(id => id !== songId)
-    }
-    wx.setStorageSync('orderedSongIds', ids)
+    h.updateOrderedStorage(songId, add)
   },
 
   goToDetail(e) {

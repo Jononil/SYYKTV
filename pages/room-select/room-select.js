@@ -61,6 +61,6 @@ Page({
   },
 
   skip() {
-    wx.switchTab({ url: '/pages/home/home' })
+    wx.reLaunch({ url: '/pages/home/home' })
   }
 })
